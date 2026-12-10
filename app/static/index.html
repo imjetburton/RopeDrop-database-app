@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RopeDrop</title>
+  <meta name="description" content="Live amusement park wait times, operating status, and 30-day park hours across the United States.">
+  <link rel="icon" type="image/png" href="/RopeDropLogoNoText.png">
+  <link rel="apple-touch-icon" href="/RopeDropLogoNoText.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Michroma&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #001f3f;
+      --surface: #07294d;
+      --surface-hover: #0a325c;
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 36px 24px 72px 24px;
+    }
+
+    /* Header */
+    .logo {
+      display: block;
+      margin: 0 auto 14px auto;
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-family: 'Michroma', sans-serif;
+      font-size: 20px;
+      color: #ffffff;
+      margin: 16px auto 32px auto;
+      max-width: 760px;
+      line-height: 1.6;
+    }
+
+    /* Elevated Stats Bar */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 14px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Park Selector */
+    .controls {
+      margin-bottom: 20px;
+    }
+
+    #park-select {
+      width: 100%;
+      padding: 15px 18px;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 500;
+      color: #ffffff;
+      background-color: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      cursor: pointer;
+      outline: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    #park-select:focus {
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Selected Park Status Bar */
+    #park-status-bar {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 16px;
+      font-size: 15px;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--muted);
+    }
+
+    .status-open {
+      color: #4ade80;
+    }
+
+    .status-open .status-dot {
+      background-color: #4ade80;
+    }
+
+    .status-closed {
+      color: #f87171;
+    }
+
+    .status-closed .status-dot {
+      background-color: #f87171;
+    }
+
+    #schedule-btn {
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 9px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    #schedule-btn:hover {
+      background-color: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Collapsible 30-Day Schedule */
+    #schedule-panel {
+      display: none;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 20px;
+      margin-bottom: 20px;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .schedule-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .schedule-row:last-child {
+      border-bottom: none;
+    }
+
+    .schedule-hours {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    /* Ride List */
+    #wait-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ride-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 20px;
+      transition: background-color 0.15s ease;
+    }
+
+    .ride-card:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .ride-card.is-closed {
+      background-color: rgba(7, 41, 77, 0.45);
+    }
+
+    .ride-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ride-name {
+      font-size: 17px;
+      font-weight: 500;
+      color: #ffffff;
+    }
+
+    .ride-card.is-closed .ride-name {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .ride-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .history-btn {
+      background-color: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .history-btn:hover,
+    .history-btn.is-active {
+      background-color: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+    }
+
+    /* Color-coded Wait Time Pills */
+    .wait-pill {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .wait-short {
+      background-color: rgba(74, 222, 128, 0.16);
+      color: #4ade80;
+    }
+
+    .wait-medium {
+      background-color: rgba(250, 204, 21, 0.16);
+      color: #facc15;
+    }
+
+    .wait-long {
+      background-color: rgba(248, 113, 113, 0.18);
+      color: #f87171;
+    }
+
+    .wait-closed {
+      background-color: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    /* Expandable 5-Day Average Drawer */
+    .history-drawer {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-title {
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+    }
+
+    .history-item span {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .message-row {
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 16px;
+      background-color: var(--surface);
+      border-radius: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 24px 14px 54px 14px;
+      }
+
+      .logo {
+        max-width: 250px;
+      }
+
+      .subtitle {
+        font-size: 15px;
+        margin-bottom: 24px;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .stat-value {
+        font-size: 24px;
+      }
+
+      #park-select {
+        font-size: 16px;
+        padding: 14px;
+      }
+
+      #park-status-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        text-align: center;
+      }
+
+      .ride-card {
+        padding: 14px 16px;
+      }
+
+      .ride-header {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .ride-name {
+        font-size: 15px;
+        width: 100%;
+      }
+
+      .ride-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .wait-pill {
+        font-size: 14px;
+        padding: 5px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main class="container">
+  <img src="RopeDropLogo.jpeg" class="logo" alt="RopeDrop">
+  <p class="subtitle">Live queue times and park hours across the United States.</p>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-value" id="stat-open-parks">--</span>
+      <span class="stat-label">Parks Open</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-avg-wait">--</span>
+      <span class="stat-label">Avg Wait</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-max-wait">--</span>
+      <span class="stat-label">Longest Wait</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-operating-rides">--</span>
+      <span class="stat-label">Rides Open</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <select id="park-select">
+      <option value="">Select a park...</option>
+    </select>
+  </div>
+
+  <div id="park-status-bar">
+    <span id="park-status-badge" class="status-indicator">
+      <span class="status-dot"></span>
+      <span id="park-status-text">Checking...</span>
+    </span>
+    <button id="schedule-btn" type="button">View 30-Day Schedule</button>
+  </div>
+
+  <div id="schedule-panel"></div>
+  <div id="wait-list"></div>
+</main>
+
+<script>
+  const parkSelect = document.getElementById("park-select");
+  const waitList = document.getElementById("wait-list");
+  const statusBar = document.getElementById("park-status-bar");
+  const statusBadge = document.getElementById("park-status-badge");
+  const statusText = document.getElementById("park-status-text");
+  const scheduleBtn = document.getElementById("schedule-btn");
+  const schedulePanel = document.getElementById("schedule-panel");
+
+  async function loadGlobalStats() {
+    try {
+      const response = await fetch("/api/stats");
+      if (!response.ok) return;
+      const stats = await response.json();
+
+      document.getElementById("stat-open-parks").textContent = stats.open_parks;
+      document.getElementById("stat-avg-wait").textContent = `${stats.avg_wait}m`;
+      document.getElementById("stat-max-wait").textContent = `${stats.max_wait}m`;
+      document.getElementById("stat-operating-rides").textContent = stats.operating_rides;
+    } catch (err) {
+      console.error("Failed to load stats:", err);
+    }
+  }
+
+  async function loadParks() {
+    try {
+      const response = await fetch("/api/parks");
+      if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+      const parks = await response.json();
+      parks.forEach(park => {
+        const option = document.createElement("option");
+        option.value = park.park_id;
+        option.textContent = park.name;
+        parkSelect.appendChild(option);
+      });
+    } catch (err) {
+      waitList.innerHTML = `<div class="message-row">Failed to load parks: ${err.message}</div>`;
+    }
+  }
+
+  async function loadParkSchedule(parkId) {
+    statusBar.style.display = "flex";
+    schedulePanel.style.display = "none";
+    scheduleBtn.textContent = "View 30-Day Schedule";
+    statusBadge.className = "status-indicator";
+    statusText.textContent = "Checking hours...";
+
+    try {
+      const response = await fetch(`/api/schedule?park_id=${encodeURIComponent(parkId)}`);
+      if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+      const data = await response.json();
+
+      if (data.is_open) {
+        statusBadge.classList.add("status-open");
+        statusText.textContent = "Open Now";
+      } else {
+        statusBadge.classList.add("status-closed");
+        statusText.textContent = "Closed Now";
+      }
+
+      if (!data.upcoming || data.upcoming.length === 0) {
+        schedulePanel.innerHTML = `<div class="schedule-row"><span>No upcoming schedule data available.</span></div>`;
+        return;
+      }
+
+      schedulePanel.innerHTML = data.upcoming.map(day => {
+        const hours = day.open_str && day.close_str
+          ? `${day.open_str.trim()} – ${day.close_str.trim()}`
+          : "Closed";
+        return `
+          <div class="schedule-row">
+            <span>${day.date_label}</span>
+            <span class="schedule-hours">${hours}</span>
+          </div>
+        `;
+      }).join("");
+    } catch (err) {
+      statusBadge.classList.add("status-closed");
+      statusText.textContent = "Hours Unavailable";
+    }
+  }
+
+  async function toggleRideHistory(ride, btn, drawer) {
+    const isOpen = drawer.style.display === "block";
+    if (isOpen) {
+      drawer.style.display = "none";
+      btn.classList.remove("is-active");
+      btn.textContent = "Past 5-Day Average";
+      return;
+    }
+
+    drawer.style.display = "block";
+    btn.classList.add("is-active");
+    btn.textContent = "Hide Average";
+
+    if (drawer.dataset.loaded === "true") return;
+
+    drawer.innerHTML = `Loading 5-day average...`;
+    try {
+      const response = await fetch(`/api/ride-history?attraction_id=${encodeURIComponent(ride.attraction_id)}`);
+      if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+      const history = await response.json();
+      drawer.dataset.loaded = "true";
+
+      if (!history || history.length === 0) {
+        drawer.innerHTML = `<div class="history-title">${ride.name}</div>No recorded wait data in the last 5 days.`;
+        return;
+      }
+
+      const itemsHtml = history.map(entry => {
+        const val = entry.avg_wait !== null ? `${entry.avg_wait} min` : "No data";
+        return `<div class="history-item">${entry.label} - <span>${val}</span></div>`;
+      }).join("");
+
+      drawer.innerHTML = `
+        <div class="history-title">${ride.name} — 5-Day Average</div>
+        <div class="history-list">${itemsHtml}</div>
+      `;
+    } catch (err) {
+      drawer.innerHTML = `Failed to load 5-day history.`;
+    }
+  }
+
+  async function loadRidesForPark(parkId) {
+    if (!parkId) {
+      statusBar.style.display = "none";
+      schedulePanel.style.display = "none";
+      waitList.innerHTML = "";
+      return;
+    }
+
+    loadParkSchedule(parkId);
+    waitList.innerHTML = `<div class="message-row">Loading rides...</div>`;
+
+    try {
+      const response = await fetch(`/api/rides?park_id=${encodeURIComponent(parkId)}`);
+      if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+      const rides = await response.json();
+      waitList.innerHTML = "";
+
+      if (rides.length === 0) {
+        waitList.innerHTML = `<div class="message-row">No rides found for this park.</div>`;
+        return;
+      }
+
+      rides.forEach(ride => {
+        const card = document.createElement("div");
+        const isOperating = ride.status === "OPERATING";
+        card.className = isOperating ? "ride-card" : "ride-card is-closed";
+
+        let pillClass = "wait-closed";
+        let waitText = ride.status.charAt(0) + ride.status.slice(1).toLowerCase();
+
+        if (isOperating && ride.wait_time_minutes !== null) {
+          const mins = ride.wait_time_minutes;
+          waitText = `${mins} min`;
+          if (mins <= 20) pillClass = "wait-short";
+          else if (mins <= 50) pillClass = "wait-medium";
+          else pillClass = "wait-long";
+        }
+
+        const header = document.createElement("div");
+        header.className = "ride-header";
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "ride-name";
+        nameEl.textContent = ride.name;
+
+        const actionsEl = document.createElement("div");
+        actionsEl.className = "ride-actions";
+
+        const historyBtn = document.createElement("button");
+        historyBtn.type = "button";
+        historyBtn.className = "history-btn";
+        historyBtn.textContent = "Past 5-Day Average";
+
+        const pillEl = document.createElement("span");
+        pillEl.className = `wait-pill ${pillClass}`;
+        pillEl.textContent = waitText;
+
+        const drawer = document.createElement("div");
+        drawer.className = "history-drawer";
+
+        historyBtn.addEventListener("click", () => toggleRideHistory(ride, historyBtn, drawer));
+
+        actionsEl.appendChild(historyBtn);
+        actionsEl.appendChild(pillEl);
+        header.appendChild(nameEl);
+        header.appendChild(actionsEl);
+        card.appendChild(header);
+        card.appendChild(drawer);
+        waitList.appendChild(card);
+      });
+    } catch (err) {
+      waitList.innerHTML = `<div class="message-row">Failed to load rides: ${err.message}</div>`;
+    }
+  }
+
+  scheduleBtn.addEventListener("click", () => {
+    const isHidden = schedulePanel.style.display === "none" || schedulePanel.style.display === "";
+    schedulePanel.style.display = isHidden ? "block" : "none";
+    scheduleBtn.textContent = isHidden ? "Hide 30-Day Schedule" : "View 30-Day Schedule";
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadGlobalStats();
+    loadParks();
+  });
+
+  parkSelect.addEventListener("change", (event) => {
+    loadRidesForPark(event.target.value);
+  });
+</script>
+
+</body>
+</html>
