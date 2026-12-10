@@ -25,12 +25,11 @@ def sync_schedules():
   park_ids = [row[0] for row in cursor.fetchall()]
 
   sql = """
-        INSERT INTO park_schedules (park_id, date, opening_time, closing_time, is_open)
-        VALUES (%s, %s, %s, %s, 1)
+        INSERT INTO park_schedules (park_id, date, opening_time, closing_time)
+        VALUES (%s, %s, %s, %s)
         ON DUPLICATE KEY UPDATE
             opening_time = VALUES(opening_time),
-            closing_time = VALUES(closing_time),
-            is_open = 1
+            closing_time = VALUES(closing_time)
     """
 
   for park_id in park_ids:
@@ -55,6 +54,7 @@ def sync_schedules():
       cursor.execute(sql, (park_id, date_str, open_time, close_time))
 
     conn.commit()
+    time.sleep(0.25)
 
   cursor.close()
   conn.close()
