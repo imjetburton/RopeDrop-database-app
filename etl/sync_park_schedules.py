@@ -1,7 +1,7 @@
+from datetime import datetime
 import os
 import time
 from dotenv import load_dotenv
-from geopy.geocoders import Nominatim
 import mysql.connector
 import requests
 
